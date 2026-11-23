@@ -83,15 +83,22 @@ namespace UP_TransportTask.pages
             {
                 AddCell(m + 1, j + 1, demand[j].ToString());
             }
-            AddCell(m + 1, n + 1, "");
+
+            double totalCost = 0;
+            for (int i = 0; i < m; i++)
+                for (int j = 0; j < n; j++)
+                    totalCost += currentResult[i, j] * cost[i, j];
+
+            AddCell(m + 1, n + 1, totalCost.ToString(), Brushes.LightGray);
         }
 
-        private void AddCell(int row, int col, string text)
+        private void AddCell(int row, int col, string text, Brush background = null)
         {
             var border = new Border
             {
                 BorderBrush = Brushes.Black,
                 BorderThickness = new Thickness(0.5),
+                Background = background,
                 Child = new TextBlock
                 {
                     Text = text,
@@ -153,10 +160,21 @@ namespace UP_TransportTask.pages
                 {
                     data[m + 1, j + 1] = demand[j];
                 }
-                data[m + 1, n + 1] = "";
+
+                double totalCost = 0;
+                for (int i = 0; i < m; i++)
+                    for (int j = 0; j < n; j++)
+                        totalCost += currentResult[i, j] * cost[i, j];
+
+                data[m + 1, n + 1] = totalCost;
 
                 range = worksheet.Range[worksheet.Cells[1, 1], worksheet.Cells[m + 2, n + 2]];
                 range.Value2 = data;
+
+                Excel.Range totalCell = worksheet.Cells[m + 2, n + 2];
+                totalCell.Interior.Color = Excel.XlRgbColor.rgbLightGray;
+                totalCell.Font.Bold = true;
+
                 worksheet.Columns.AutoFit();
 
                 workbook.SaveAs(sfd.FileName);
