@@ -59,36 +59,50 @@ namespace UP_TransportTask.pages
             int m = currentResult.GetLength(0);
             int n = currentResult.GetLength(1);
 
-            for (int r = 0; r < m; r++)
+            for (int r = 0; r < m + 2; r++)
                 ResultGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            for (int c = 0; c < n; c++)
-                ResultGrid.ColumnDefinitions.Add(new ColumnDefinition
-                {
-                    Width = new GridLength(1, GridUnitType.Star),
-                    MinWidth = 60
-                });
+            for (int c = 0; c < n + 2; c++)
+                ResultGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 60 });
 
-            for (int r = 0; r < m; r++)
+            AddCell(0, 0, "");
+            for (int j = 0; j < n; j++) AddCell(0, j + 1, "B" + (j + 1));
+            AddCell(0, n + 1, "Запас");
+
+            for (int i = 0; i < m; i++)
             {
-                for (int c = 0; c < n; c++)
+                AddCell(i + 1, 0, "A" + (i + 1));
+                for (int j = 0; j < n; j++)
                 {
-                    var border = new Border
-                    {
-                        BorderBrush = Brushes.Black,
-                        BorderThickness = new Thickness(0.5),
-                        Child = new TextBlock
-                        {
-                            Text = currentResult[r, c].ToString(),
-                            HorizontalAlignment = HorizontalAlignment.Center,
-                            VerticalAlignment = VerticalAlignment.Center,
-                            Margin = new Thickness(4)
-                        }
-                    };
-                    Grid.SetRow(border, r);
-                    Grid.SetColumn(border, c);
-                    ResultGrid.Children.Add(border);
+                    AddCell(i + 1, j + 1, currentResult[i, j].ToString());
                 }
+                AddCell(i + 1, n + 1, supply[i].ToString());
             }
+
+            AddCell(m + 1, 0, "Потребность");
+            for (int j = 0; j < n; j++)
+            {
+                AddCell(m + 1, j + 1, demand[j].ToString());
+            }
+            AddCell(m + 1, n + 1, "");
+        }
+
+        private void AddCell(int row, int col, string text)
+        {
+            var border = new Border
+            {
+                BorderBrush = Brushes.Black,
+                BorderThickness = new Thickness(0.5),
+                Child = new TextBlock
+                {
+                    Text = text,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(4)
+                }
+            };
+            Grid.SetRow(border, row);
+            Grid.SetColumn(border, col);
+            ResultGrid.Children.Add(border);
         }
 
         private void Excel_Click(object sender, RoutedEventArgs e)
@@ -118,14 +132,32 @@ namespace UP_TransportTask.pages
 
                 int m = currentResult.GetLength(0);
                 int n = currentResult.GetLength(1);
+                object[,] data = new object[m + 2, n + 2];
 
-                object[,] data = new object[m, n];
-                for (int r = 0; r < m; r++)
-                    for (int c = 0; c < n; c++)
-                        data[r, c] = currentResult[r, c];
+                data[0, 0] = "";
+                for (int j = 0; j < n; j++) data[0, j + 1] = "B" + (j + 1);
+                data[0, n + 1] = "Запас";
 
-                range = worksheet.Range[worksheet.Cells[1, 1], worksheet.Cells[m, n]];
+                for (int i = 0; i < m; i++)
+                {
+                    data[i + 1, 0] = "A" + (i + 1);
+                    for (int j = 0; j < n; j++)
+                    {
+                        data[i + 1, j + 1] = currentResult[i, j];
+                    }
+                    data[i + 1, n + 1] = supply[i];
+                }
+
+                data[m + 1, 0] = "Потребность";
+                for (int j = 0; j < n; j++)
+                {
+                    data[m + 1, j + 1] = demand[j];
+                }
+                data[m + 1, n + 1] = "";
+
+                range = worksheet.Range[worksheet.Cells[1, 1], worksheet.Cells[m + 2, n + 2]];
                 range.Value2 = data;
+                worksheet.Columns.AutoFit();
 
                 workbook.SaveAs(sfd.FileName);
                 workbook.Close(false);

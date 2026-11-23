@@ -81,7 +81,7 @@ namespace UP_TransportTask.pages
         {
             return new TextBox
             {
-                Text = "0",
+                Text = "",
                 Margin = new Thickness(2),
                 MinWidth = 60,
                 TextAlignment = TextAlignment.Center,
@@ -137,15 +137,46 @@ namespace UP_TransportTask.pages
                 for (int j = 0; j < cols; j++)
                     demand[j] = Parse(demandBoxes[j]);
 
-                if (supply.Sum() != demand.Sum())
-                {
-                    MessageBox.Show("Сумма запасов должна быть равна сумме потребностей");
-                    return;
-                }
-                if (supply.Sum() == 0)
+                double sumSupply = 0;
+                foreach (var s in supply) sumSupply += s;
+                double sumDemand = 0;
+                foreach (var d in demand) sumDemand += d;
+
+                if (sumSupply == 0 && sumDemand == 0)
                 {
                     MessageBox.Show("Введите данные");
                     return;
+                }
+
+                if (sumSupply > sumDemand)
+                {
+                    double diff = sumSupply - sumDemand;
+                    double[,] newCost = new double[rows, cols + 1];
+                    for (int i = 0; i < rows; i++)
+                        for (int j = 0; j < cols; j++)
+                            newCost[i, j] = cost[i, j];
+
+                    double[] newDemand = new double[cols + 1];
+                    Array.Copy(demand, newDemand, cols);
+                    newDemand[cols] = diff;
+
+                    cost = newCost;
+                    demand = newDemand;
+                }
+                else if (sumDemand > sumSupply)
+                {
+                    double diff = sumDemand - sumSupply;
+                    double[,] newCost = new double[rows + 1, cols];
+                    for (int i = 0; i < rows; i++)
+                        for (int j = 0; j < cols; j++)
+                            newCost[i, j] = cost[i, j];
+
+                    double[] newSupply = new double[rows + 1];
+                    Array.Copy(supply, newSupply, rows);
+                    newSupply[rows] = diff;
+
+                    cost = newCost;
+                    supply = newSupply;
                 }
 
                 NavigationService.Navigate(new ResultPage(cost, supply, demand));
