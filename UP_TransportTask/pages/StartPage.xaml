@@ -9,6 +9,19 @@
       Title="StartPage">
 
     <Grid>
-        
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="1" Text="Количество поставщиков" HorizontalAlignment="Center" Margin="10"/>
+        <ComboBox Grid.Row="2" x:Name="RowsCombo" HorizontalAlignment="Center" MinWidth="120"/>
+        <TextBlock Grid.Row="3" Text="Количество потребителей" HorizontalAlignment="Center" Margin="10"/>
+        <ComboBox Grid.Row="4" x:Name="ColsCombo" HorizontalAlignment="Center" MinWidth="120"/>
+        <Button Grid.Row="5" Content="Далее" Click="Next_Click" HorizontalAlignment="Center" Width="120" Margin="20"/>
     </Grid>
 </Page>

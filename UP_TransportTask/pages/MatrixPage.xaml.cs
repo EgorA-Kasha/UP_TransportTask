@@ -20,9 +20,146 @@ namespace UP_TransportTask.pages
     /// </summary>
     public partial class MatrixPage : Page
     {
-        public MatrixPage()
+        private int rows, cols;
+        private TextBox[,] costBoxes;
+        private TextBox[] supplyBoxes;
+        private TextBox[] demandBoxes;
+
+        public MatrixPage(int rows, int cols)
         {
             InitializeComponent();
+            this.rows = rows;
+            this.cols = cols;
+            costBoxes = new TextBox[rows, cols];
+            supplyBoxes = new TextBox[rows];
+            demandBoxes = new TextBox[cols];
+            BuildGrid();
+        }
+
+        private void BuildGrid()
+        {
+            for (int r = 0; r <= rows + 1; r++)
+                InputGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            for (int c = 0; c <= cols + 1; c++)
+                InputGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 60 });
+
+            for (int j = 0; j < cols; j++)
+                AddLabel(0, j + 1, "B" + (j + 1));
+            for (int i = 0; i < rows; i++)
+                AddLabel(i + 1, 0, "A" + (i + 1));
+            AddLabel(0, cols + 1, "Запас");
+            AddLabel(rows + 1, 0, "Потребность");
+
+            for (int i = 0; i < rows; i++)
+            {
+                for (int j = 0; j < cols; j++)
+                {
+                    var tb = MakeBox();
+                    Grid.SetRow(tb, i + 1);
+                    Grid.SetColumn(tb, j + 1);
+                    InputGrid.Children.Add(tb);
+                    costBoxes[i, j] = tb;
+                }
+                var sup = MakeBox();
+                Grid.SetRow(sup, i + 1);
+                Grid.SetColumn(sup, cols + 1);
+                InputGrid.Children.Add(sup);
+                supplyBoxes[i] = sup;
+            }
+
+            for (int j = 0; j < cols; j++)
+            {
+                var dem = MakeBox();
+                Grid.SetRow(dem, rows + 1);
+                Grid.SetColumn(dem, j + 1);
+                InputGrid.Children.Add(dem);
+                demandBoxes[j] = dem;
+            }
+        }
+
+        private TextBox MakeBox()
+        {
+            return new TextBox
+            {
+                Text = "0",
+                Margin = new Thickness(2),
+                MinWidth = 60,
+                TextAlignment = TextAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center
+            };
+        }
+
+        private void AddLabel(int r, int c, string text)
+        {
+            var lbl = new TextBlock
+            {
+                Text = text,
+                Margin = new Thickness(2),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            Grid.SetRow(lbl, r);
+            Grid.SetColumn(lbl, c);
+            InputGrid.Children.Add(lbl);
+        }
+
+        private double Parse(TextBox tb)
+        {
+            return string.IsNullOrWhiteSpace(tb.Text) ? 0 : double.Parse(tb.Text);
+        }
+
+        private void Clear_Click(object sender, RoutedEventArgs e)
+        {
+            for (int i = 0; i < rows; i++)
+            {
+                for (int j = 0; j < cols; j++)
+                    costBoxes[i, j].Text = "";
+                supplyBoxes[i].Text = "";
+            }
+            for (int j = 0; j < cols; j++)
+                demandBoxes[j].Text = "";
+        }
+
+        private void Calc_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                double[,] cost = new double[rows, cols];
+                double[] supply = new double[rows];
+                double[] demand = new double[cols];
+
+                for (int i = 0; i < rows; i++)
+                {
+                    for (int j = 0; j < cols; j++)
+                        cost[i, j] = Parse(costBoxes[i, j]);
+                    supply[i] = Parse(supplyBoxes[i]);
+                }
+                for (int j = 0; j < cols; j++)
+                    demand[j] = Parse(demandBoxes[j]);
+
+                if (supply.Sum() != demand.Sum())
+                {
+                    MessageBox.Show("Сумма запасов должна быть равна сумме потребностей");
+                    return;
+                }
+                if (supply.Sum() == 0)
+                {
+                    MessageBox.Show("Введите данные");
+                    return;
+                }
+
+                NavigationService.Navigate(new ResultPage(cost, supply, demand));
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Ошибка ввода: " + ex.Message);
+            }
+        }
+
+        private void Back_Click(object sender, RoutedEventArgs e)
+        {
+            if (NavigationService.CanGoBack)
+                NavigationService.GoBack();
         }
     }
 }

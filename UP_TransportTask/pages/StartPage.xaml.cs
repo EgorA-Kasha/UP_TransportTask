@@ -23,6 +23,20 @@ namespace UP_TransportTask.pages
         public StartPage()
         {
             InitializeComponent();
+            for (int i = 1; i <= 10; i++)
+            {
+                RowsCombo.Items.Add(i);
+                ColsCombo.Items.Add(i);
+            }
+            RowsCombo.SelectedIndex = 2;
+            ColsCombo.SelectedIndex = 2;
+        }
+
+        private void Next_Click(object sender, RoutedEventArgs e)
+        {
+            int rows = (int)RowsCombo.SelectedItem;
+            int cols = (int)ColsCombo.SelectedItem;
+            NavigationService.Navigate(new MatrixPage(rows, cols));
         }
     }
 }

@@ -25,10 +25,5 @@ namespace UP_TransportTask
             InitializeComponent();
             MainFrame.Navigate(new pages.StartPage());
         }
-
-        private void MainFrame_Navigated(object sender, NavigationEventArgs e)
-        {
-
-        }
     }
 }
