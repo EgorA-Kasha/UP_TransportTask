@@ -1,6 +1,8 @@
-﻿using System;
+﻿using Microsoft.Win32;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
@@ -12,6 +14,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
+using Excel = Microsoft.Office.Interop.Excel;
 
 namespace UP_TransportTask.pages
 {
@@ -106,6 +109,75 @@ namespace UP_TransportTask.pages
         private double Parse(TextBox tb)
         {
             return string.IsNullOrWhiteSpace(tb.Text) ? 0 : double.Parse(tb.Text);
+        }
+
+        private void Import_Click(object sender, RoutedEventArgs e)
+        {
+            var ofd = new OpenFileDialog
+            {
+                Filter = "Excel файл|*.xlsx;*.xls",
+                Title = "Выберите файл для импорта"
+            };
+            if (ofd.ShowDialog() != true) return;
+
+            Excel.Application excelApp = null;
+            Excel.Workbook workbook = null;
+            Excel.Worksheet worksheet = null;
+
+            try
+            {
+                excelApp = new Excel.Application();
+                excelApp.Visible = false;
+                excelApp.DisplayAlerts = false;
+
+                workbook = excelApp.Workbooks.Open(ofd.FileName);
+                worksheet = (Excel.Worksheet)workbook.Sheets[1];
+
+                int rowOffset = 0;
+                int colOffset = 0;
+
+                Excel.Range firstCell = worksheet.Cells[1, 1];
+                object firstVal = firstCell.Value2;
+
+                if (firstVal == null || firstVal is string)
+                {
+                    rowOffset = 1;
+                    colOffset = 1;
+                }
+
+                for (int i = 0; i < rows; i++)
+                {
+                    for (int j = 0; j < cols; j++)
+                    {
+                        var val = worksheet.Cells[i + 1 + rowOffset, j + 1 + colOffset].Value2;
+                        costBoxes[i, j].Text = val?.ToString() ?? "";
+                    }
+                    var supVal = worksheet.Cells[i + 1 + rowOffset, cols + 1 + colOffset].Value2;
+                    supplyBoxes[i].Text = supVal?.ToString() ?? "";
+                }
+
+                for (int j = 0; j < cols; j++)
+                {
+                    var demVal = worksheet.Cells[rows + 1 + rowOffset, j + 1 + colOffset].Value2;
+                    demandBoxes[j].Text = demVal?.ToString() ?? "";
+                }
+
+                workbook.Close(false);
+                excelApp.Quit();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Ошибка импорта: " + ex.Message);
+            }
+            finally
+            {
+                if (worksheet != null) Marshal.ReleaseComObject(worksheet);
+                if (workbook != null) Marshal.ReleaseComObject(workbook);
+                if (excelApp != null) Marshal.ReleaseComObject(excelApp);
+
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
         }
 
         private void Clear_Click(object sender, RoutedEventArgs e)

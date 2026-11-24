@@ -20,6 +20,7 @@
             <Grid x:Name="InputGrid" Margin="10"/>
         </ScrollViewer>
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="10">
+            <Button Content="Импорт" Click="Import_Click" Margin="5" Width="120"/>
             <Button Content="Очистить" Click="Clear_Click" Margin="5" Width="120"/>
             <Button Content="Вычислить" Click="Calc_Click" Margin="5" Width="120"/>
             <Button Content="Назад" Click="Back_Click" Margin="5" Width="120"/>
