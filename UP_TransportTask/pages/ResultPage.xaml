@@ -10,17 +10,12 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <ComboBox Grid.Row="0" x:Name="MethodCombo" Margin="10"
-                  SelectionChanged="Method_Changed" HorizontalAlignment="Center" MinWidth="250"/>
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-            <Grid x:Name="ResultGrid" Margin="10"/>
-        </ScrollViewer>
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="10">
-            <Button Content="Excel" Click="Excel_Click" Margin="5" Width="120"/>
+        <TextBlock Grid.Row="0" x:Name="ResultTextBlock" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="10">
+            <Button Content="Экспорт" Click="Export_Click" Margin="5" Width="120"/>
             <Button Content="Назад" Click="Back_Click" Margin="5" Width="120"/>
         </StackPanel>
     </Grid>

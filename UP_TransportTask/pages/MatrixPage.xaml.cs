@@ -1,6 +1,7 @@
 ﻿using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -15,6 +16,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 using Excel = Microsoft.Office.Interop.Excel;
+using UP_TransportTask.services;
 
 namespace UP_TransportTask.pages
 {
@@ -23,101 +25,123 @@ namespace UP_TransportTask.pages
     /// </summary>
     public partial class MatrixPage : Page
     {
-        private int rows, cols;
-        private TextBox[,] costBoxes;
-        private TextBox[] supplyBoxes;
-        private TextBox[] demandBoxes;
+        private int n, m;
+        private List<TextBox> objBoxes;
+        private List<List<TextBox>> constraintCoeffBoxes;
+        private List<ComboBox> signBoxes;
+        private List<TextBox> rhsBoxes;
+        private ComboBox goalCombo;
 
-        public MatrixPage(int rows, int cols)
+        public MatrixPage(int n, int m)
         {
             InitializeComponent();
-            this.rows = rows;
-            this.cols = cols;
-            costBoxes = new TextBox[rows, cols];
-            supplyBoxes = new TextBox[rows];
-            demandBoxes = new TextBox[cols];
-            BuildGrid();
+            this.n = n;
+            this.m = m;
+            BuildUI();
         }
 
-        private void BuildGrid()
+        private void BuildUI()
         {
-            for (int r = 0; r <= rows + 1; r++)
-                InputGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            for (int c = 0; c <= cols + 1; c++)
-                InputGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 60 });
-
-            for (int j = 0; j < cols; j++)
-                AddLabel(0, j + 1, "B" + (j + 1));
-            for (int i = 0; i < rows; i++)
-                AddLabel(i + 1, 0, "A" + (i + 1));
-            AddLabel(0, cols + 1, "Запас");
-            AddLabel(rows + 1, 0, "Потребность");
-
-            for (int i = 0; i < rows; i++)
+            InputStackPanel.Children.Add(new TextBlock { Text = "Целевая функция:", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 10) });
+            var objPanel = new WrapPanel { Margin = new Thickness(0, 0, 0, 20) };
+            objBoxes = new List<TextBox>();
+            for (int j = 0; j < n; j++)
             {
-                for (int j = 0; j < cols; j++)
+                var tb = new TextBox { Width = 40, Text = "0", Margin = new Thickness(2), TextAlignment = TextAlignment.Center };
+                objBoxes.Add(tb);
+                objPanel.Children.Add(tb);
+                objPanel.Children.Add(new TextBlock { Text = $"x{j + 1}", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 5, 0) });
+                if (j < n - 1) objPanel.Children.Add(new TextBlock { Text = "+", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 2, 0) });
+            }
+            objPanel.Children.Add(new TextBlock { Text = "→", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 10, 0) });
+            goalCombo = new ComboBox { Width = 60 };
+            goalCombo.Items.Add("min");
+            goalCombo.Items.Add("max");
+            goalCombo.SelectedIndex = 1;
+            objPanel.Children.Add(goalCombo);
+            InputStackPanel.Children.Add(objPanel);
+
+            InputStackPanel.Children.Add(new TextBlock { Text = "Ограничения:", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 10) });
+
+            constraintCoeffBoxes = new List<List<TextBox>>();
+            signBoxes = new List<ComboBox>();
+            rhsBoxes = new List<TextBox>();
+
+            for (int i = 0; i < m; i++)
+            {
+                var rowPanel = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
+                var rowBoxes = new List<TextBox>();
+                for (int j = 0; j < n; j++)
                 {
-                    var tb = MakeBox();
-                    Grid.SetRow(tb, i + 1);
-                    Grid.SetColumn(tb, j + 1);
-                    InputGrid.Children.Add(tb);
-                    costBoxes[i, j] = tb;
+                    var tb = new TextBox { Width = 40, Text = "0", Margin = new Thickness(2), TextAlignment = TextAlignment.Center };
+                    rowBoxes.Add(tb);
+                    rowPanel.Children.Add(tb);
+                    rowPanel.Children.Add(new TextBlock { Text = $"x{j + 1}", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 5, 0) });
+                    if (j < n - 1) rowPanel.Children.Add(new TextBlock { Text = "+", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 2, 0) });
                 }
-                var sup = MakeBox();
-                Grid.SetRow(sup, i + 1);
-                Grid.SetColumn(sup, cols + 1);
-                InputGrid.Children.Add(sup);
-                supplyBoxes[i] = sup;
+                var signCombo = new ComboBox { Width = 60, Margin = new Thickness(5, 0, 5, 0) };
+                signCombo.Items.Add("<=");
+                signCombo.Items.Add(">=");
+                signCombo.Items.Add("=");
+                signCombo.SelectedIndex = 0;
+                rowPanel.Children.Add(signCombo);
+                signBoxes.Add(signCombo);
+
+                var rhsBox = new TextBox { Width = 40, Text = "0", Margin = new Thickness(2), TextAlignment = TextAlignment.Center };
+                rhsBoxes.Add(rhsBox);
+                rowPanel.Children.Add(rhsBox);
+
+                constraintCoeffBoxes.Add(rowBoxes);
+                InputStackPanel.Children.Add(rowPanel);
             }
 
-            for (int j = 0; j < cols; j++)
+            string nonNeg = "";
+            for (int j = 0; j < n; j++) nonNeg += $"x{j + 1}" + (j < n - 1 ? ", " : "");
+            InputStackPanel.Children.Add(new TextBlock { Text = nonNeg + " ≥ 0", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 10, 0, 0) });
+        }
+
+        private void Clear_Click(object sender, RoutedEventArgs e)
+        {
+            for (int j = 0; j < n; j++) objBoxes[j].Text = "";
+            for (int i = 0; i < m; i++)
             {
-                var dem = MakeBox();
-                Grid.SetRow(dem, rows + 1);
-                Grid.SetColumn(dem, j + 1);
-                InputGrid.Children.Add(dem);
-                demandBoxes[j] = dem;
+                for (int j = 0; j < n; j++) constraintCoeffBoxes[i][j].Text = "";
+                rhsBoxes[i].Text = "";
             }
         }
 
-        private TextBox MakeBox()
+        private void Solve_Click(object sender, RoutedEventArgs e)
         {
-            return new TextBox
+            try
             {
-                Text = "",
-                Margin = new Thickness(2),
-                MinWidth = 60,
-                TextAlignment = TextAlignment.Center,
-                VerticalContentAlignment = VerticalAlignment.Center
-            };
-        }
+                double[] c = new double[n];
+                for (int j = 0; j < n; j++) c[j] = double.Parse(objBoxes[j].Text);
 
-        private void AddLabel(int r, int c, string text)
-        {
-            var lbl = new TextBlock
+                double[,] A = new double[m, n];
+                string[] signs = new string[m];
+                double[] b = new double[m];
+
+                for (int i = 0; i < m; i++)
+                {
+                    for (int j = 0; j < n; j++)
+                        A[i, j] = double.Parse(constraintCoeffBoxes[i][j].Text);
+                    signs[i] = signBoxes[i].SelectedItem.ToString();
+                    b[i] = double.Parse(rhsBoxes[i].Text);
+                }
+
+                bool isMax = goalCombo.SelectedIndex == 1;
+                string result = SimplexSolver.Solve(c, A, signs, b, isMax);
+                NavigationService.Navigate(new ResultPage(result));
+            }
+            catch (Exception ex)
             {
-                Text = text,
-                Margin = new Thickness(2),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            Grid.SetRow(lbl, r);
-            Grid.SetColumn(lbl, c);
-            InputGrid.Children.Add(lbl);
-        }
-
-        private double Parse(TextBox tb)
-        {
-            return string.IsNullOrWhiteSpace(tb.Text) ? 0 : double.Parse(tb.Text);
+                MessageBox.Show("Ошибка ввода: " + ex.Message);
+            }
         }
 
         private void Import_Click(object sender, RoutedEventArgs e)
         {
-            var ofd = new OpenFileDialog
-            {
-                Filter = "Excel файл|*.xlsx;*.xls",
-                Title = "Выберите файл для импорта"
-            };
+            var ofd = new OpenFileDialog { Filter = "Excel файл|*.xlsx;*.xls", Title = "Выберите файл" };
             if (ofd.ShowDialog() != true) return;
 
             Excel.Application excelApp = null;
@@ -136,30 +160,40 @@ namespace UP_TransportTask.pages
                 int rowOffset = 0;
                 int colOffset = 0;
 
-                Excel.Range firstCell = worksheet.Cells[1, 1];
-                object firstVal = firstCell.Value2;
-
+                object firstVal = worksheet.Cells[1, 1].Value2;
                 if (firstVal == null || firstVal is string)
                 {
                     rowOffset = 1;
                     colOffset = 1;
                 }
 
-                for (int i = 0; i < rows; i++)
+                for (int j = 0; j < n; j++)
                 {
-                    for (int j = 0; j < cols; j++)
-                    {
-                        var val = worksheet.Cells[i + 1 + rowOffset, j + 1 + colOffset].Value2;
-                        costBoxes[i, j].Text = val?.ToString() ?? "";
-                    }
-                    var supVal = worksheet.Cells[i + 1 + rowOffset, cols + 1 + colOffset].Value2;
-                    supplyBoxes[i].Text = supVal?.ToString() ?? "";
+                    var val = worksheet.Cells[1 + rowOffset, j + 1 + colOffset].Value2;
+                    objBoxes[j].Text = val?.ToString() ?? "0";
                 }
 
-                for (int j = 0; j < cols; j++)
+                for (int i = 0; i < m; i++)
                 {
-                    var demVal = worksheet.Cells[rows + 1 + rowOffset, j + 1 + colOffset].Value2;
-                    demandBoxes[j].Text = demVal?.ToString() ?? "";
+                    for (int j = 0; j < n; j++)
+                    {
+                        var val = worksheet.Cells[i + 2 + rowOffset, j + 1 + colOffset].Value2;
+                        constraintCoeffBoxes[i][j].Text = val?.ToString() ?? "0";
+                    }
+
+                    var possibleSign = worksheet.Cells[i + 2 + rowOffset, n + 1 + colOffset].Value2?.ToString();
+                    if (possibleSign == "<=" || possibleSign == ">=" || possibleSign == "=")
+                    {
+                        signBoxes[i].SelectedItem = possibleSign;
+                        var rhsVal = worksheet.Cells[i + 2 + rowOffset, n + 2 + colOffset].Value2;
+                        rhsBoxes[i].Text = rhsVal?.ToString() ?? "0";
+                    }
+                    else
+                    {
+                        signBoxes[i].SelectedIndex = 0;
+                        var rhsVal = worksheet.Cells[i + 2 + rowOffset, n + 1 + colOffset].Value2;
+                        rhsBoxes[i].Text = rhsVal?.ToString() ?? "0";
+                    }
                 }
 
                 workbook.Close(false);
@@ -180,89 +214,9 @@ namespace UP_TransportTask.pages
             }
         }
 
-        private void Clear_Click(object sender, RoutedEventArgs e)
-        {
-            for (int i = 0; i < rows; i++)
-            {
-                for (int j = 0; j < cols; j++)
-                    costBoxes[i, j].Text = "";
-                supplyBoxes[i].Text = "";
-            }
-            for (int j = 0; j < cols; j++)
-                demandBoxes[j].Text = "";
-        }
-
-        private void Calc_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                double[,] cost = new double[rows, cols];
-                double[] supply = new double[rows];
-                double[] demand = new double[cols];
-
-                for (int i = 0; i < rows; i++)
-                {
-                    for (int j = 0; j < cols; j++)
-                        cost[i, j] = Parse(costBoxes[i, j]);
-                    supply[i] = Parse(supplyBoxes[i]);
-                }
-                for (int j = 0; j < cols; j++)
-                    demand[j] = Parse(demandBoxes[j]);
-
-                double sumSupply = 0;
-                foreach (var s in supply) sumSupply += s;
-                double sumDemand = 0;
-                foreach (var d in demand) sumDemand += d;
-
-                if (sumSupply == 0 && sumDemand == 0)
-                {
-                    MessageBox.Show("Введите данные");
-                    return;
-                }
-
-                if (sumSupply > sumDemand)
-                {
-                    double diff = sumSupply - sumDemand;
-                    double[,] newCost = new double[rows, cols + 1];
-                    for (int i = 0; i < rows; i++)
-                        for (int j = 0; j < cols; j++)
-                            newCost[i, j] = cost[i, j];
-
-                    double[] newDemand = new double[cols + 1];
-                    Array.Copy(demand, newDemand, cols);
-                    newDemand[cols] = diff;
-
-                    cost = newCost;
-                    demand = newDemand;
-                }
-                else if (sumDemand > sumSupply)
-                {
-                    double diff = sumDemand - sumSupply;
-                    double[,] newCost = new double[rows + 1, cols];
-                    for (int i = 0; i < rows; i++)
-                        for (int j = 0; j < cols; j++)
-                            newCost[i, j] = cost[i, j];
-
-                    double[] newSupply = new double[rows + 1];
-                    Array.Copy(supply, newSupply, rows);
-                    newSupply[rows] = diff;
-
-                    cost = newCost;
-                    supply = newSupply;
-                }
-
-                NavigationService.Navigate(new ResultPage(cost, supply, demand));
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Ошибка ввода: " + ex.Message);
-            }
-        }
-
         private void Back_Click(object sender, RoutedEventArgs e)
         {
-            if (NavigationService.CanGoBack)
-                NavigationService.GoBack();
+            if (NavigationService.CanGoBack) NavigationService.GoBack();
         }
     }
 }

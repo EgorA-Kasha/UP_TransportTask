@@ -25,18 +25,18 @@ namespace UP_TransportTask.pages
             InitializeComponent();
             for (int i = 1; i <= 10; i++)
             {
-                RowsCombo.Items.Add(i);
-                ColsCombo.Items.Add(i);
+                VarsCombo.Items.Add(i);
+                ConstraintsCombo.Items.Add(i);
             }
-            RowsCombo.SelectedIndex = 2;
-            ColsCombo.SelectedIndex = 2;
+            VarsCombo.SelectedIndex = 2;
+            ConstraintsCombo.SelectedIndex = 2;
         }
 
         private void Next_Click(object sender, RoutedEventArgs e)
         {
-            int rows = (int)RowsCombo.SelectedItem;
-            int cols = (int)ColsCombo.SelectedItem;
-            NavigationService.Navigate(new MatrixPage(rows, cols));
+            int n = (int)VarsCombo.SelectedItem;
+            int m = (int)ConstraintsCombo.SelectedItem;
+            NavigationService.Navigate(new MatrixPage(n, m));
         }
     }
 }
