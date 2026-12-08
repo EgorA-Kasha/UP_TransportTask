@@ -131,7 +131,8 @@ namespace UP_TransportTask.pages
 
                 bool isMax = goalCombo.SelectedIndex == 1;
                 string result = SimplexSolver.Solve(c, A, signs, b, isMax);
-                NavigationService.Navigate(new ResultPage(result));
+
+                NavigationService.Navigate(new ResultPage(result, c, A, signs, b, isMax));
             }
             catch (Exception ex)
             {

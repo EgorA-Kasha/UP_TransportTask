@@ -25,9 +25,20 @@ namespace UP_TransportTask.pages
     /// </summary>
     public partial class ResultPage : Page
     {
-        public ResultPage(string result)
+        private double[] _c;
+        private double[,] _A;
+        private string[] _signs;
+        private double[] _b;
+        private bool _isMax;
+
+        public ResultPage(string result, double[] c, double[,] A, string[] signs, double[] b, bool isMax)
         {
             InitializeComponent();
+            _c = c;
+            _A = A;
+            _signs = signs;
+            _b = b;
+            _isMax = isMax;
             ResultTextBlock.Text = "Ответ\n\n" + result;
         }
 
@@ -54,12 +65,45 @@ namespace UP_TransportTask.pages
                 workbook = excelApp.Workbooks.Add();
                 worksheet = (Excel.Worksheet)workbook.Sheets[1];
 
-                worksheet.Cells[1, 1] = "Ответ";
+                int row = 1;
+
+                worksheet.Cells[row, 1] = "Целевая функция:";
+                row++;
+
+                for (int j = 0; j < _c.Length; j++)
+                {
+                    worksheet.Cells[row, j + 1] = _c[j];
+                }
+                worksheet.Cells[row, _c.Length + 1] = "→";
+                worksheet.Cells[row, _c.Length + 2] = _isMax ? "max" : "min";
+                row += 2;
+
+                worksheet.Cells[row, 1] = "Ограничения:";
+                row++;
+
+                int m = _A.GetLength(0);
+                for (int i = 0; i < m; i++)
+                {
+                    for (int j = 0; j < _c.Length; j++)
+                    {
+                        worksheet.Cells[row, j + 1] = _A[i, j];
+                    }
+                    worksheet.Cells[row, _c.Length + 1] = _signs[i];
+                    worksheet.Cells[row, _c.Length + 2] = _b[i];
+                    row++;
+                }
+                row++;
+
+                worksheet.Cells[row, 1] = "Ответ";
+                row++;
 
                 string resultText = ResultTextBlock.Text.Replace("Ответ\n\n", "").Trim();
                 string[] parts = resultText.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
 
                 int col = 1;
+                int ansVarRow = row;
+                int ansValRow = row + 1;
+
                 foreach (var part in parts)
                 {
                     string p = part.Trim();
@@ -71,10 +115,16 @@ namespace UP_TransportTask.pages
                             string varName = kv[0].Trim();
                             string varValue = kv[1].Trim();
 
-                            worksheet.Cells[2, col] = varName;
-                            worksheet.Cells[3, col] = double.Parse(varValue, CultureInfo.InvariantCulture);
+                            worksheet.Cells[ansVarRow, col] = varName;
+                            worksheet.Cells[ansValRow, col] = double.Parse(varValue, CultureInfo.InvariantCulture);
                             col++;
                         }
+                    }
+                    else if (p.StartsWith("F"))
+                    {
+                        string fValueStr = p.Split('=')[1].Trim();
+                        worksheet.Cells[ansVarRow, col] = "F";
+                        worksheet.Cells[ansValRow, col] = double.Parse(fValueStr, CultureInfo.InvariantCulture);
                     }
                 }
 
